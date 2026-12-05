@@ -9,6 +9,7 @@ $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = [Security.Principal.WindowsPrincipal]::new($identity)
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw "Run from an elevated PowerShell session inside the disposable VM." }
 if (-not [Environment]::Is64BitOperatingSystem) { throw "This prototype is built for x64 Windows only." }
+if (-not [Environment]::Is64BitProcess) { throw "Run this script from 64-bit PowerShell to avoid registry redirection." }
 
 $clsid = "{D4B2C7F1-9E31-4A86-9C52-6E1A0B7D3F40}"
 $dll = [IO.Path]::GetFullPath($DllPath)
