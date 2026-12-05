@@ -1,0 +1,69 @@
+# Secrets and cryptographic material
+*.pem
+*.key
+*.p12
+*.pfx
+*.p7b
+*.p7c
+*.cer
+*.crt
+*.der
+*.jks
+*.keystore
+*.mobileprovision
+secrets/
+certificates/
+private-keys/
+*.secret
+.env
+.env.*
+!.env.example
+
+# Android / Gradle
+.gradle/
+**/build/
+**/.gradle/
+local.properties
+*.apk
+*.aab
+*.ap_
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Rust
+/target/
+**/target/
+Cargo.lock.tmp
+
+# Visual Studio / CMake / native builds
+.vs/
+.vscode/
+out/
+cmake-build-*/
+Debug/
+Release/
+x64/
+x86/
+*.user
+*.suo
+*.pdb
+*.ilk
+*.obj
+*.lib
+*.dll
+*.exe
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+*.orig
