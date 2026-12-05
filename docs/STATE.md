@@ -1,7 +1,7 @@
 # Project state
 
 ## Current phase
-Phase 0 — repository bootstrap and design baseline.
+Phase 0 — repository bootstrap and design baseline. Awaiting user validation.
 
 ## Repository
 - GitHub: https://github.com/TerraShield/NfcUnlock
@@ -22,21 +22,25 @@ Phase 0 — repository bootstrap and design baseline.
 - One phase at a time; next phase requires explicit user OK.
 
 ## Files introduced in Phase 0
-- `.gitignore`, root `Cargo.toml`, `core/Cargo.toml`, `core/src/lib.rs`
+- `.gitignore`, root `Cargo.toml`, `Cargo.lock`, `core/Cargo.toml`, `core/src/lib.rs`
 - `android/README.md`
 - `windows/service/README.md`
 - `windows/credential-provider/README.md`
 - `protocol/README.md`
 - `scripts/README.md`
 - `docs/architecture.md`, `docs/security.md`, `docs/protocol.md`, `docs/test-plan.md`
+- `.github/workflows/ci.yml`, `.github/dependabot.yml`
 
 ## Commits
-- Existing: `76ce7d7` — `Initial commit`
-- Phase 0 bootstrap commit: pending.
+- `76ce7d7` — `Initial commit`
+- `6e60f6f` — `chore: bootstrap NfcPcUnlock phase 0`
+- `4859e0d` — `build: add reproducible workspace lockfile`
+- Phase 0 state update: pending.
 
 ## Tests
-- Not run in this environment.
-- CI workflow is to be added in this phase; result must be checked after push.
+- CI workflow added: formatting, cargo check, cargo test, Clippy with warnings denied.
+- Tests have not yet been observed running; check the Actions result after GitHub starts the push workflow.
+- No local Rust toolchain execution was performed by the assistant.
 
 ## Known risks / open questions
 - Phase 1 must prove the precise Windows Credential Provider serialization and handoff contract against Microsoft's official SampleCredentialProvider before the wider system is built.
@@ -45,4 +49,4 @@ Phase 0 — repository bootstrap and design baseline.
 - The credential account type and Windows serialization details must be pinned down during Phase 1.
 
 ## Next action
-Run CI and local Rust checks, verify the private repository clone, then ask user to validate Phase 0. Do not start Phase 1 without explicit OK.
+Verify clone, local Rust checks, and GitHub Actions. Ask user to validate Phase 0. Do not start Phase 1 without explicit OK.
