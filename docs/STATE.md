@@ -35,7 +35,7 @@ Phase 0 — repository bootstrap and design baseline. Awaiting user validation.
 - `76ce7d7` — `Initial commit`
 - `6e60f6f` — `chore: bootstrap NfcPcUnlock phase 0`
 - `4859e0d` — `build: add reproducible workspace lockfile`
-- Phase 0 state/CI update: pending.
+- `48fd173` — `docs: record successful phase 0 CI validation` (records the successful CI run and final Phase 0 status).
 
 ## Tests
 - GitHub Actions run `47583060120`: **success**.
