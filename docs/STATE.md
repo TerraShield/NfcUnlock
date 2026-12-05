@@ -35,12 +35,13 @@ Phase 0 — repository bootstrap and design baseline. Awaiting user validation.
 - `76ce7d7` — `Initial commit`
 - `6e60f6f` — `chore: bootstrap NfcPcUnlock phase 0`
 - `4859e0d` — `build: add reproducible workspace lockfile`
-- Phase 0 state update: pending.
+- Phase 0 state/CI update: pending.
 
 ## Tests
-- CI workflow added: formatting, cargo check, cargo test, Clippy with warnings denied.
-- Tests have not yet been observed running; check the Actions result after GitHub starts the push workflow.
-- No local Rust toolchain execution was performed by the assistant.
+- GitHub Actions run `47583060120`: **success**.
+- Passed: `cargo fmt --all -- --check`, `cargo check --workspace --locked`, `cargo test --workspace --locked`, and `cargo clippy --workspace --all-targets --locked -- -D warnings`.
+- Repository visibility and default branch confirmed via GitHub.
+- Local clone has not been tested from the user's machine.
 
 ## Known risks / open questions
 - Phase 1 must prove the precise Windows Credential Provider serialization and handoff contract against Microsoft's official SampleCredentialProvider before the wider system is built.
@@ -49,4 +50,4 @@ Phase 0 — repository bootstrap and design baseline. Awaiting user validation.
 - The credential account type and Windows serialization details must be pinned down during Phase 1.
 
 ## Next action
-Verify clone, local Rust checks, and GitHub Actions. Ask user to validate Phase 0. Do not start Phase 1 without explicit OK.
+User clones the private repository and validates Phase 0. Do not start Phase 1 without explicit OK.
