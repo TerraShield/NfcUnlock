@@ -319,7 +319,12 @@ HRESULT CSampleCredential::SetStringValue(DWORD dwFieldID, _In_ PCWSTR pwz)
         CPFT_PASSWORD_TEXT == _rgCredProvFieldDescriptors[dwFieldID].cpft))
     {
         PWSTR *ppwszStored = &_rgFieldStrings[dwFieldID];
+        if (dwFieldID == SFI_PASSWORD && *ppwszStored)
+        {
+            SecureZeroMemory(*ppwszStored, wcslen(*ppwszStored) * sizeof(**ppwszStored));
+        }
         CoTaskMemFree(*ppwszStored);
+        *ppwszStored = nullptr;
         hr = SHStrDupW(pwz, ppwszStored);
     }
     else
