@@ -321,7 +321,7 @@ HRESULT CSampleCredential::SetStringValue(DWORD dwFieldID, _In_ PCWSTR pwz)
         PWSTR *ppwszStored = &_rgFieldStrings[dwFieldID];
         if (dwFieldID == SFI_PASSWORD && *ppwszStored)
         {
-            SecureZeroMemory(*ppwszStored, wcslen(*ppwszStored) * sizeof(**ppwszStored));
+            SecureZeroMemory(*ppwszStored, (wcslen(*ppwszStored) + 1) * sizeof(**ppwszStored));
         }
         CoTaskMemFree(*ppwszStored);
         *ppwszStored = nullptr;
