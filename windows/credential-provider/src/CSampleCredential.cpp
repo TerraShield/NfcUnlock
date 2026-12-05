@@ -275,7 +275,14 @@ HRESULT CSampleCredential::GetBitmapValue(DWORD, _Outptr_result_nullonfailure_ H
 {
     if (!phbmp) return E_POINTER;
     *phbmp = nullptr;
-    return E_NOTIMPL;
+
+    // A tiny generated bitmap avoids shipping a binary resource in this prototype.
+    static const DWORD pixel = 0xFF303030;
+    HBITMAP bitmap = CreateBitmap(1, 1, 1, 32, &pixel);
+    if (!bitmap) return HRESULT_FROM_WIN32(GetLastError());
+
+    *phbmp = bitmap;
+    return S_OK;
 }
 
 // Sets pdwAdjacentTo to the index of the field the submit button should be
