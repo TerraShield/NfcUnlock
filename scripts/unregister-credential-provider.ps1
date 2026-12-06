@@ -20,4 +20,3 @@ foreach ($key in @($providerKey, $comKey)) {
     }
 }
 Write-Warning "Reboot the VM and verify that the built-in sign-in methods remain available before deleting the DLL."
-}
