@@ -26,3 +26,12 @@ jobs:
         run: cargo test --workspace --locked
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  credential-provider:
+    name: Windows Credential Provider (compile only)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build x64 Credential Provider
+        run: msbuild windows/credential-provider/NfcPcUnlockCredentialProvider.vcxproj /m /t:Build /p:Configuration=Release /p:Platform=x64 /p:WarningLevel=Level4
