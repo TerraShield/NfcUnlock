@@ -7,18 +7,19 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 //
 // CSampleProvider implements ICredentialProvider, which is the main
-// interface that logonUI uses to decide which tiles to display.
-// In this sample, we will display one tile that uses each of the nine
-// available UI controls.
+// interface that LogonUI uses to decide which tiles to display.
 
 #include <initguid.h>
 #include "CSampleProvider.h"
 #include "CSampleCredential.h"
 #include "guid.h"
 
-CSampleProvider::CSampleProvider():
+CSampleProvider::CSampleProvider() :
     _cRef(1),
-    _pCredential(nullptr),
+    _credentials(nullptr),
+    _credentialCount(0),
+    _fRecreateEnumeratedCredentials(false),
+    _cpus(CPUS_LOGON),
     _pCredProviderUserArray(nullptr)
 {
     DllAddRef();
@@ -26,11 +27,8 @@ CSampleProvider::CSampleProvider():
 
 CSampleProvider::~CSampleProvider()
 {
-    if (_pCredential != nullptr)
-    {
-        _pCredential->Release();
-        _pCredential = nullptr;
-    }
+    _ReleaseEnumeratedCredentials();
+
     if (_pCredProviderUserArray != nullptr)
     {
         _pCredProviderUserArray->Release();
@@ -40,66 +38,33 @@ CSampleProvider::~CSampleProvider()
     DllRelease();
 }
 
-// SetUsageScenario is the provider's cue that it's going to be asked for tiles
-// in a subsequent call.
 HRESULT CSampleProvider::SetUsageScenario(
     CREDENTIAL_PROVIDER_USAGE_SCENARIO cpus,
     DWORD /*dwFlags*/)
 {
-    HRESULT hr;
-
-    // Decide which scenarios to support here. Returning E_NOTIMPL simply tells the caller
-    // that we're not designed for that scenario.
     switch (cpus)
     {
     case CPUS_LOGON:
     case CPUS_UNLOCK_WORKSTATION:
-        // The reason why we need _fRecreateEnumeratedCredentials is because ICredentialProviderSetUserArray::SetUserArray() is called after ICredentialProvider::SetUsageScenario(),
-        // while we need the ICredentialProviderUserArray during enumeration in ICredentialProvider::GetCredentialCount()
         _cpus = cpus;
         _fRecreateEnumeratedCredentials = true;
-        hr = S_OK;
-        break;
+        return S_OK;
 
     case CPUS_CHANGE_PASSWORD:
     case CPUS_CREDUI:
-        hr = E_NOTIMPL;
-        break;
+        return E_NOTIMPL;
 
     default:
-        hr = E_INVALIDARG;
-        break;
+        return E_INVALIDARG;
     }
-
-    return hr;
 }
 
-// SetSerialization takes the kind of buffer that you would normally return to LogonUI for
-// an authentication attempt.  It's the opposite of ICredentialProviderCredential::GetSerialization.
-// GetSerialization is implement by a credential and serializes that credential.  Instead,
-// SetSerialization takes the serialization and uses it to create a tile.
-//
-// SetSerialization is called for two main scenarios.  The first scenario is in the credui case
-// where it is prepopulating a tile with credentials that the user chose to store in the OS.
-// The second situation is in a remote logon case where the remote client may wish to
-// prepopulate a tile with a username, or in some cases, completely populate the tile and
-// use it to logon without showing any UI.
-//
-// If you wish to see an example of SetSerialization, please see either the SampleCredentialProvider
-// sample or the SampleCredUICredentialProvider sample.  [The logonUI team says, "The original sample that
-// this was built on top of didn't have SetSerialization.  And when we decided SetSerialization was
-// important enough to have in the sample, it ended up being a non-trivial amount of work to integrate
-// it into the main sample.  We felt it was more important to get these samples out to you quickly than to
-// hold them in order to do the work to integrate the SetSerialization changes from SampleCredentialProvider
-// into this sample.]
 HRESULT CSampleProvider::SetSerialization(
     _In_ CREDENTIAL_PROVIDER_CREDENTIAL_SERIALIZATION const * /*pcpcs*/)
 {
     return E_NOTIMPL;
 }
 
-// Called by LogonUI to give you a callback.  Providers often use the callback if they
-// some event would cause them to need to change the set of tiles that they enumerated.
 HRESULT CSampleProvider::Advise(
     _In_ ICredentialProviderEvents * /*pcpe*/,
     _In_ UINT_PTR /*upAdviseContext*/)
@@ -107,58 +72,52 @@ HRESULT CSampleProvider::Advise(
     return E_NOTIMPL;
 }
 
-// Called by LogonUI when the ICredentialProviderEvents callback is no longer valid.
 HRESULT CSampleProvider::UnAdvise()
 {
     return E_NOTIMPL;
 }
 
-// Called by LogonUI to determine the number of fields in your tiles.  This
-// does mean that all your tiles must have the same number of fields.
-// This number must include both visible and invisible fields. If you want a tile
-// to have different fields from the other tiles you enumerate for a given usage
-// scenario you must include them all in this count and then hide/show them as desired
-// using the field descriptors.
 HRESULT CSampleProvider::GetFieldDescriptorCount(
     _Out_ DWORD *pdwCount)
 {
+    if (pdwCount == nullptr)
+    {
+        return E_INVALIDARG;
+    }
+
     *pdwCount = SFI_NUM_FIELDS;
     return S_OK;
 }
 
-// Gets the field descriptor for a particular field.
 HRESULT CSampleProvider::GetFieldDescriptorAt(
     DWORD dwIndex,
     _Outptr_result_nullonfailure_ CREDENTIAL_PROVIDER_FIELD_DESCRIPTOR **ppcpfd)
 {
-    HRESULT hr;
+    if (ppcpfd == nullptr)
+    {
+        return E_INVALIDARG;
+    }
+
     *ppcpfd = nullptr;
-
-    // Verify dwIndex is a valid field.
-    if ((dwIndex < SFI_NUM_FIELDS) && ppcpfd)
+    if (dwIndex >= SFI_NUM_FIELDS)
     {
-        hr = FieldDescriptorCoAllocCopy(s_rgCredProvFieldDescriptors[dwIndex], ppcpfd);
-    }
-    else
-    {
-        hr = E_INVALIDARG;
+        return E_INVALIDARG;
     }
 
-    return hr;
+    return FieldDescriptorCoAllocCopy(s_rgCredProvFieldDescriptors[dwIndex], ppcpfd);
 }
 
-// Sets pdwCount to the number of tiles that we wish to show at this time.
-// Sets pdwDefault to the index of the tile which should be used as the default.
-// The default tile is the tile which will be shown in the zoomed view by default. If
-// more than one provider specifies a default the last used cred prov gets to pick
-// the default. If *pbAutoLogonWithDefault is TRUE, LogonUI will immediately call
-// GetSerialization on the credential you've specified as the default and will submit
-// that credential for authentication without showing any further UI.
 HRESULT CSampleProvider::GetCredentialCount(
     _Out_ DWORD *pdwCount,
     _Out_ DWORD *pdwDefault,
     _Out_ BOOL *pbAutoLogonWithDefault)
 {
+    if (pdwCount == nullptr || pdwDefault == nullptr || pbAutoLogonWithDefault == nullptr)
+    {
+        return E_INVALIDARG;
+    }
+
+    *pdwCount = 0;
     *pdwDefault = CREDENTIAL_PROVIDER_NO_DEFAULT;
     *pbAutoLogonWithDefault = FALSE;
 
@@ -166,114 +125,180 @@ HRESULT CSampleProvider::GetCredentialCount(
     {
         _fRecreateEnumeratedCredentials = false;
         _ReleaseEnumeratedCredentials();
-        _CreateEnumeratedCredentials();
+
+        const HRESULT hr = _CreateEnumeratedCredentials();
+        if (FAILED(hr))
+        {
+            return hr;
+        }
     }
 
-    *pdwCount = 1;
-
+    *pdwCount = _credentialCount;
     return S_OK;
 }
 
-// Returns the credential at the index specified by dwIndex. This function is called by logonUI to enumerate
-// the tiles.
 HRESULT CSampleProvider::GetCredentialAt(
     DWORD dwIndex,
     _Outptr_result_nullonfailure_ ICredentialProviderCredential **ppcpc)
 {
-    HRESULT hr = E_INVALIDARG;
-    *ppcpc = nullptr;
-
-    if ((dwIndex == 0) && ppcpc)
+    if (ppcpc == nullptr)
     {
-        hr = _pCredential->QueryInterface(IID_PPV_ARGS(ppcpc));
+        return E_INVALIDARG;
     }
-    return hr;
+
+    *ppcpc = nullptr;
+    if (dwIndex >= _credentialCount || _credentials == nullptr || _credentials[dwIndex] == nullptr)
+    {
+        return E_INVALIDARG;
+    }
+
+    return _credentials[dwIndex]->QueryInterface(IID_PPV_ARGS(ppcpc));
 }
 
-// This function will be called by LogonUI after SetUsageScenario succeeds.
-// Sets the User Array with the list of users to be enumerated on the logon screen.
 HRESULT CSampleProvider::SetUserArray(_In_ ICredentialProviderUserArray *users)
 {
-    if (_pCredProviderUserArray)
+    if (users == nullptr)
+    {
+        return E_INVALIDARG;
+    }
+
+    if (_pCredProviderUserArray != nullptr)
     {
         _pCredProviderUserArray->Release();
     }
+
     _pCredProviderUserArray = users;
     _pCredProviderUserArray->AddRef();
     return S_OK;
 }
 
-void CSampleProvider::_CreateEnumeratedCredentials()
+HRESULT CSampleProvider::_CreateEnumeratedCredentials()
 {
     switch (_cpus)
     {
     case CPUS_LOGON:
     case CPUS_UNLOCK_WORKSTATION:
-        {
-            _EnumerateCredentials();
-            break;
-        }
+        return _EnumerateCredentials();
+
     default:
-        break;
+        return E_NOTIMPL;
     }
 }
 
 void CSampleProvider::_ReleaseEnumeratedCredentials()
 {
-    if (_pCredential != nullptr)
+    if (_credentials != nullptr)
     {
-        _pCredential->Release();
-        _pCredential = nullptr;
+        for (DWORD i = 0; i < _credentialCount; ++i)
+        {
+            if (_credentials[i] != nullptr)
+            {
+                _credentials[i]->Release();
+                _credentials[i] = nullptr;
+            }
+        }
+
+        CoTaskMemFree(_credentials);
+        _credentials = nullptr;
     }
+
+    _credentialCount = 0;
 }
 
 HRESULT CSampleProvider::_EnumerateCredentials()
 {
-    HRESULT hr = E_UNEXPECTED;
-    if (_pCredProviderUserArray != nullptr)
+    if (_pCredProviderUserArray == nullptr)
     {
-        DWORD dwUserCount;
-        _pCredProviderUserArray->GetCount(&dwUserCount);
-        if (dwUserCount > 0)
+        return E_UNEXPECTED;
+    }
+
+    DWORD userCount = 0;
+    HRESULT hr = _pCredProviderUserArray->GetCount(&userCount);
+    if (FAILED(hr))
+    {
+        return hr;
+    }
+
+    if (userCount == 0)
+    {
+        return S_OK;
+    }
+
+    _credentials = static_cast<CSampleCredential **>(
+        CoTaskMemAlloc(sizeof(CSampleCredential *) * userCount));
+    if (_credentials == nullptr)
+    {
+        return E_OUTOFMEMORY;
+    }
+    ZeroMemory(_credentials, sizeof(CSampleCredential *) * userCount);
+
+    HRESULT firstFailure = S_OK;
+    for (DWORD i = 0; i < userCount; ++i)
+    {
+        ICredentialProviderUser *credUser = nullptr;
+        hr = _pCredProviderUserArray->GetAt(i, &credUser);
+        if (FAILED(hr))
         {
-            ICredentialProviderUser *pCredUser;
-            hr = _pCredProviderUserArray->GetAt(0, &pCredUser);
-            if (SUCCEEDED(hr))
+            if (SUCCEEDED(firstFailure))
             {
-                _pCredential = new(std::nothrow) CSampleCredential();
-                if (_pCredential != nullptr)
-                {
-                    hr = _pCredential->Initialize(_cpus, s_rgCredProvFieldDescriptors, s_rgFieldStatePairs, pCredUser);
-                    if (FAILED(hr))
-                    {
-                        _pCredential->Release();
-                        _pCredential = nullptr;
-                    }
-                }
-                else
-                {
-                    hr = E_OUTOFMEMORY;
-                }
-                pCredUser->Release();
+                firstFailure = hr;
+            }
+            continue;
+        }
+
+        CSampleCredential *credential = new(std::nothrow) CSampleCredential();
+        if (credential == nullptr)
+        {
+            credUser->Release();
+            _ReleaseEnumeratedCredentials();
+            return E_OUTOFMEMORY;
+        }
+
+        hr = credential->Initialize(
+            _cpus,
+            s_rgCredProvFieldDescriptors,
+            s_rgFieldStatePairs,
+            credUser);
+        credUser->Release();
+
+        if (SUCCEEDED(hr))
+        {
+            _credentials[_credentialCount++] = credential;
+        }
+        else
+        {
+            credential->Release();
+            if (SUCCEEDED(firstFailure))
+            {
+                firstFailure = hr;
             }
         }
     }
-    return hr;
+
+    if (_credentialCount > 0)
+    {
+        return S_OK;
+    }
+
+    _ReleaseEnumeratedCredentials();
+    return FAILED(firstFailure) ? firstFailure : S_OK;
 }
 
-// Boilerplate code to create our provider.
 HRESULT CSample_CreateInstance(_In_ REFIID riid, _Outptr_ void **ppv)
 {
-    HRESULT hr;
-    CSampleProvider *pProvider = new(std::nothrow) CSampleProvider();
-    if (pProvider)
+    if (ppv == nullptr)
     {
-        hr = pProvider->QueryInterface(riid, ppv);
-        pProvider->Release();
+        return E_INVALIDARG;
     }
-    else
+
+    *ppv = nullptr;
+    CSampleProvider *provider = new(std::nothrow) CSampleProvider();
+    if (provider == nullptr)
     {
-        hr = E_OUTOFMEMORY;
+        return E_OUTOFMEMORY;
     }
+
+    const HRESULT hr = provider->QueryInterface(riid, ppv);
+    provider->Release();
     return hr;
 }
