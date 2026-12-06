@@ -16,7 +16,8 @@
 - Build x64 with `scripts/build-credential-provider.ps1` (Visual Studio 2022, Desktop development with C++).
 - Resolve all compiler/linker warnings and errors before registration.
 - Register only with `scripts/register-credential-provider.ps1`, passing the built DLL path.
-- Confirm the NfcPcUnlock tile appears for the intended test account.
+- Confirm the NfcPcUnlock tile appears when the dedicated `NfcTest` account is selected, even when other accounts are also listed.
+- Confirm the provider enumerates a tile for each account returned by `ICredentialProviderUserArray`, not only the first account.
 - Submit the disposable password and confirm Windows accepts the standard credential serialization.
 - Confirm the built-in password provider remains available and can sign in.
 - If available, test PIN/Windows Hello fallback without changing their registration.
