@@ -21,6 +21,8 @@ if (Test-Path $comKey) { throw "COM CLSID already exists. Refusing to overwrite 
 if ($PSCmdlet.ShouldProcess($clsid, "Register NfcPcUnlock test Credential Provider")) {
     New-Item -Path $providerKey -Force | Out-Null
     Set-Item -Path $providerKey -Value "NfcPcUnlock test prototype"
+    New-Item -Path $comKey -Force | Out-Null
+    Set-Item -Path $comKey -Value "NfcPcUnlock Credential Provider"
     New-Item -Path "$comKey\InprocServer32" -Force | Out-Null
     Set-Item -Path "$comKey\InprocServer32" -Value $dll
     New-ItemProperty -Path "$comKey\InprocServer32" -Name ThreadingModel -Value Apartment -PropertyType String -Force | Out-Null
